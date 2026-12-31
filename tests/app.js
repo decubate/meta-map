@@ -19,6 +19,7 @@ ok((await A.evaluate(()=>Store.data.card.size))==nCards,`file loaded: ${await A.
 ok(await A.evaluate(()=>Store.data.meta.get('settings').maxDay)==want.rows.meta.settings.maxDay,'settings from the file survive closing the box');
 await A.reload();await A.waitForFunction(()=>Store.mode!='wait');ok((await A.evaluate(()=>Store.data.card.size))==nCards,'still there after a reload, without an account');
 await sign(A,1);await synced(A);ok(1,'account made, everything sent');await A.tap('#set .go');
+await A.touchscreen.tap(200,30+await A.evaluate(()=>document.querySelector('#panel').getBoundingClientRect().top));ok(/tap [A-Z]\S* \d+,\d+/.test(await A.evaluate(()=>localStorage.getItem('metamap-box'))),'a tap beside the buttons is recorded with its place');
 // computer: sign in, gets everything
 const B=await device();await sign(B,0,'wrong@example.com');await B.waitForFunction(()=>/don’t match/.test(document.querySelector('#a-form .err').textContent));ok(1,'wrong login is explained');await B.keyboard.press('Escape');
 await sign(B,0);await synced(B);await B.tap('#set .go');const has=await B.evaluate(async()=>({c:Store.data.card.size,p:Store.data.prog.size,m:Store.data.meta.get('settings').maxDay}));

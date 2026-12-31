@@ -107,8 +107,10 @@ function boxStart(){let o=null;try{o=JSON.parse(localStorage.getItem(BOX)||'null
   // how long the phone took from the finger touching the glass to the screen showing the result
   try{new PerformanceObserver(l=>{for(const e of l.getEntries())if(e.duration>1500&&/^(pointerdown|pointerup|click|keydown)$/.test(e.name))note(`slow ${e.name}: waited ${Math.round(e.processingStart-e.startTime)} ms, shown after ${Math.round(e.duration)} ms, ${box.s.slice(-4).map(x=>x[1]).join(', ')} [${scene()}]`)}).observe({type:'event',durationThreshold:1000})}catch{}
   const what=b=>b?.dataset?.act||b?.id||b?.hash||'';let press=null,clicks=0,made=null;
+  // a tap beside the buttons: where it landed and where the main button is, to see if taps end up in the wrong place
+  const missed=e=>{const g=panel.querySelector('.go')?.getBoundingClientRect();return` ${Math.round(e.clientX)},${Math.round(e.clientY)}${g?` go ${Math.round(g.left)}-${Math.round(g.right)},${Math.round(g.top)}-${Math.round(g.bottom)}`:''}`};
   // a tap that gets no new frame for 5 seconds: the screen is stuck although the page runs, and only starting afresh helps
-  document.addEventListener('pointerdown',e=>{const f=frames,b=e.target.closest?.('button,a,input'),late=Math.round(performance.now()-e.timeStamp);box.tap=Date.now();step('tap '+(what(b)||e.target.id||e.target.tagName)+(late>700?' late '+late:''));if(late>1500)note(`tap came ${late} ms late [${scene()}]`);
+  document.addEventListener('pointerdown',e=>{const f=frames,b=e.target.closest?.('button,a,input'),late=Math.round(performance.now()-e.timeStamp);box.tap=Date.now();step('tap '+(what(b)||(e.target.id||e.target.tagName)+missed(e))+(late>700?' late '+late:''));if(late>1500)note(`tap came ${late} ms late [${scene()}]`);
     press=e.isPrimary?{b:e.target.closest?.('button,a'),x:e.clientX,y:e.clientY,t:e.timeStamp,n:clicks}:null;requestAnimationFrame(frame);
     setTimeout(()=>{if(frames>f||document.hidden)return;let last=0;try{last=+localStorage.getItem('metamap-restart')||0}catch{}if(Date.now()-last<120000)return;try{localStorage.setItem('metamap-restart',Date.now())}catch{}
       note('screen stuck after '+box.s.slice(-12).map(x=>x[1]).join(', '));setTimeout(()=>location.reload(),900)},5000)},true);
