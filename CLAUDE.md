@@ -7,3 +7,5 @@
 - Keep saved data readable: keep row ids and kinds, or convert them.
 - Every country and language must have Street View coverage (`COVERED` in `langs.js`), and every sign must have
   something that tells its language apart.
+- The live database is the Supabase project `meta-map` (`hiirqdjfjnaotjchbiue`). It shares an account with Snello's, which
+  this app must never touch. Add a new migration for a change; never edit an applied one.
