@@ -4,7 +4,8 @@ const{LANGS,POOLS,LANG_CARDS}=new Function(read('langs.js')+read('signs.js')+';r
 // words that are a pattern of their own, because they come back on sign after sign
 const COMMON=new Set('iela gatvė katu tie Rue Carrer Rúa Praza kalea Triq Gymru Cymru Araf mobil'.split(' '));
 // Indonesian and Malay differ only by words, so the other country counts as right
-const WORDS=new Set(['id','ms']);for(const[a,b]of[['id','MY'],['ms','ID'],['hr','RS'],['sh','HR']])if(!LANGS[a].ok.includes(b))B(a,'should accept',b);
+if(LANGS.hr.ok.includes('RS'))B('Serbia goes by Cyrillic');
+const WORDS=new Set(['id','ms']);for(const[a,b]of[['id','MY'],['ms','ID'],['hr','BA']])if(!LANGS[a].ok.includes(b))B(a,'should accept',b);
 for(const[k,P]of Object.entries(POOLS)){const l=LANGS[k.split('+')[0]],seen=new Set;for(let i=0;i<P.length;i++)seen.add((i*(P.length%7?7:5)+3)%P.length);if(seen.size!=P.length)B(k,'order skips signs');if(P.length<3&&!k.includes('+'))B(k,'only',P.length,'signs');
   for(const x of P){n++;if(!x.s||!x.tr)B(k,'incomplete',x.s);const hi=(x.hi||'').split(' ').filter(Boolean),words=x.s.split(/[\s’·-]+/);for(const h of hi)if(!x.s.includes(h))B(k,h,'is not in',x.s);
     if(k.includes('+')||WORDS.has(k)||!/[a-zа-я]/.test((l.w||[]).join('')))continue;

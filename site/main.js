@@ -32,7 +32,7 @@ const cyr=l=>/[а-яђ-ӿ]/.test(l.w[0]||l.key),alike=(a,b)=>!!a.s&&!!b.s&&cyr(a
 const orList=l=>l.length<2?l.join(''):l.slice(0,-1).join(', ')+' or '+l.at(-1);
 // letters only the first of the two uses, the most telling ones first
 const onlyIn=(a,b)=>alike(a,b)?[...new Set([...a.key,...a.s])].filter(x=>a.s.includes(x)&&!b.s.includes(x)):[];
-const LTAG={ja:'ja',zht:'zh-Hant',sh:'sr-Latn'};
+const LTAG={ja:'ja',zht:'zh-Hant'};
 // the sign, with the letters that give it away marked once it has been answered
 function signText(c,on){const s=c.v.s,L=LANGS[c.L];if(!on)return esc(s);const hi=(c.hi?c.hi.split(' '):[...L.key]).sort((a,b)=>b.length-a.length);let o='';
   for(let i=0;i<s.length;){const h=hi.find(x=>c.hi?s.startsWith(x,i):s[i].toLowerCase()==x);if(h){o+=`<mark>${esc(s.substr(i,h.length))}</mark>`;i+=h.length}else o+=esc(s[i++])}return o.replaceAll('</mark><mark>','')}
