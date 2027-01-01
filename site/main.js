@@ -73,7 +73,9 @@ const pics=(l,cls='')=>l?.length?`<div class="pics ${l.length>1?'two':''} ${cls}
 function fillPics(root=panel){root.querySelectorAll('img[data-img]').forEach(async im=>{const id=im.dataset.img;im.removeAttribute('data-img');try{const u=id.startsWith('blob:')?id:await Store.imageURL(id);if(u)im.src=u;else im.alt='Picture missing on this device'}catch{im.alt='Picture missing'}})}
 // a bare code beside a picture, such as "cx" or "Q5328" on a flag, gives the answer away or says nothing
 const isCode=c=>c.i?.length>0&&(/^([a-z]{2,3}(-[a-z0-9]{1,3})?|Q\d+)$/i.test(c.t.trim())||kindOf(c)=='flag'&&!/\s/.test(c.t.trim()));
-const cardFace=(c,on)=>c.L&&c.v?.s&&!c.i?.length?langFace(c,on):`<div class="card">${pics(c.i)}${visual(c.v)}${c.t&&!isCode(c)?`<p class="q ${c.t.length>150?'long':''}">${esc(c.t)}</p>`:''}</div>`;
+// a card asked with part of its picture: the whole one takes its place after the guess
+const whole=c=>c.cut&&c.i?.length==1&&(CUTS[c.id]?.full||c.id.startsWith('a-split-'))?c.ni?.at(-1):null;
+const cardFace=(c,on)=>c.L&&c.v?.s&&!c.i?.length?langFace(c,on):`<div class="card">${pics(on&&whole(c)?[whole(c)]:c.i)}${visual(c.v)}${c.t&&!isCode(c)?`<p class="q ${c.t.length>150?'long':''}">${esc(c.t)}</p>`:''}</div>`;
 const draw=(h)=>{panel.classList.remove('placing');panel.innerHTML=(Store.error?`<p class="warn">${esc(Store.error)}</p>`:'')+h;fillPics();document.body.classList.toggle('wide',tab=='cards'||tab=='stats'||tab=='regions'&&!quiz);
   // study and quiz screens on phones: picture on top, map in the middle, answer and buttons at the bottom
   document.body.classList.toggle('play',!!panel.querySelector(':scope>.foot'));document.body.classList.remove('typing','full');document.body.classList.toggle('nomap',tab=='study'&&!!ses&&!ses.filter&&ses.state=='ask'&&typeOnly(getCard(ses.cur)))};
@@ -163,8 +165,9 @@ function renderStudy(){
   const c=nowCard(),left=ses.q.length+(ses.state=='done'?0:1),r=ses.res;
   if(ses.cmp)return renderCompare();
   if(ses.filter){const n=filtered().length;draw(`<h1>What to study</h1>${filterBar()}<p class="soft">${plural(n,'card')} match${n==1?'es':''}.</p><div class="dock"><button class="go" data-act="filterdone" ${n?'':'disabled'}>Study these</button></div>`);return document.body.classList.add('full')}
-  const head=`<div class="head"><div class="bar"><i class="g" style="width:${ses.total?Math.min(100,100*ses.done/ses.total):0}%"></i></div>${ses.special?`<span class="tag">${esc(ses.title||'Practice')}</span>`:`<button class="pick" data-act="filter" aria-label="Change what to study: ${esc(filterText())}"><span>${esc(filterText())}</span><b>Change</b></button>`}<span class="tag left">${left} left</span>${ses.special?`<button class="pick stop" data-act="endspecial"><b>Stop</b></button>`:''}</div>`,face=`<div class="face" data-id="${esc(c.id)}">${cardFace(c,ses.state=='done')}</div>`;
+  const head=`<div class="head"><div class="bar"><i class="g" style="width:${ses.total?Math.min(100,100*ses.done/ses.total):0}%"></i></div>${ses.special?`<span class="tag">${esc(ses.title||'Practice')}</span>`:`<button class="pick" data-act="filter" aria-label="Change what to study: ${esc(filterText())}"><span>${esc(filterText())}</span><b>Change</b></button>`}<span class="tag left">${left} left</span>${ses.special?`<button class="pick stop" data-act="endspecial"><b>Stop</b></button>`:''}</div>`,whl=whole(c),face=`<div class="face" data-id="${esc(c.id)}">${cardFace(c,ses.state=='done')}</div>`;
   const tap=matchMedia('(pointer:coarse)').matches?'Tap':'Click';
+  if(whl)Store.imageURL(whl).catch(()=>{});
   if(ses.state=='load')return draw(`${head}${face}<div class="foot dock ask-dock"><p class="ask">Loading the map of ${esc(ses.ccs.map(Geo.name.bind(Geo)).join(' and '))}…</p><div class="row"><button class="alt" data-act="skip">Skip this card</button></div></div>`);
   if(ses.state!='done'){
     const where=ses.ccs.map(Geo.name.bind(Geo)).join(' or '),simple=!c.p&&!c.L&&!wantAll(c)&&!c.a[0].includes('-')&&c.a.length==1,hint=c.p?`${tap} the spot on the map.`:wantAll(c)&&typeOnly(c)?`Type all ${c.a.length} countries.`:wantAll(c)?`${tap} all ${c.a.length} ${c.a[0].includes('-')?'regions':'countries'}. ${ses.pick.length} chosen.`:c.a[0].includes('-')?`${tap} the region in ${where}.`:c.L?'Type a country where you’d see this.':c.a.length>1?'Type any country where you’d see this.':'Which country?';
@@ -175,7 +178,7 @@ function renderStudy(){
   if(c.L)return renderLang(c,r,head,face);
   draw(`${head}${face}<div class="foot ans"><div class="vrow"><p class="verdict ${r.right?'good':'bad'}">${esc(r.right&&r.match?Geo.full(r.match):answerText(c))}</p><button class="plain" data-act="editcur" aria-label="Edit card"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span>Edit card</span></button></div>
     <div class="more">${miss?`<p>${miss}${times>1?` That’s ${times} times on this card.`:''}</p>`:''}${r.right&&c.a?.length>1?`<p class="soft">Fits: ${esc(c.a.map(Geo.name.bind(Geo)).join(', '))}</p>`:''}
-    ${note.h?`<p><b>${esc(note.h)}</b></p>`:''}${note.b?`<p class="note">${esc(note.b)}</p>`:''}${pics(c.ni)}${r.more?'<p class="soft">Right. It comes back once more, because you missed it earlier.</p>':''}${r.sched&&r.right?`<p class="soft">Back in ${plural(D.prog.get(c.id).i,'day')}.</p>`:''}</div>
+    ${note.h?`<p><b>${esc(note.h)}</b></p>`:''}${note.b?`<p class="note">${esc(note.b)}</p>`:''}${pics(whole(c)?c.ni.slice(0,-1):c.ni)}${r.more?'<p class="soft">Right. It comes back once more, because you missed it earlier.</p>':''}${r.sched&&r.right?`<p class="soft">Back in ${plural(D.prog.get(c.id).i,'day')}.</p>`:''}</div>
     <div class="row acts">${r.right?(r.sched?`<button class="alt" data-act="regrade" data-v="guess">Lucky guess</button><button class="alt" data-act="regrade" data-v="easy">Too easy</button>`:''):r.clicked?`<button class="alt" data-act="undo">Undo misclick</button>`:''}<button class="go" data-act="next">Next</button></div></div>`)}
 function renderLang(c,r,head,face){const A=LANGS[c.L],reg=levelOf(c)=='region',B=r.wrongId?guessLang(r.wrongId,A):null,times=r.wrongId?D.prog.get(c.id)?.m?.[r.wrongId]:0;
   draw(`${head}${face}<div class="foot ans"><div class="vrow"><p class="verdict ${r.right?'good':'bad'}">${esc(!reg?c.e?A.n:c.nm||A.n:r.right&&r.match?Geo.full(r.match):answerText(c))}</p><button class="plain" data-act="editcur" aria-label="Edit card"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg><span>Edit card</span></button></div>
@@ -489,7 +492,7 @@ let first=true;Store.on(()=>{if(first&&Store.mode!='wait'){first=false;boot2()}e
 if('serviceWorker'in navigator&&(location.protocol=='https:'||location.search=='?sw'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 let mapOK=false;// cards imported before regions were recognised better: move regional flags from the whole country to their region.
 // Anything placed or edited by hand is left alone.
-function repair(){const v=D.meta.get('fix')?.v||0;if(v<1)repairFlags();if(v<2&&D.card.size)repairShared();if(v<3&&D.card.size)repairAnswers()}
+function repair(){const v=D.meta.get('fix')?.v||0;if(v<1)repairFlags();if(v<2&&D.card.size)repairShared();if(v<4&&D.card.size)repairAnswers()}
 function repairFlags(){let n=0;const uk={'gb-eng':'England','gb-sct':'Scotland','gb-wls':'Wales','gb-nir':'Northern Ireland'};
   for(const c of[...D.card.values()]){if(c.x||c.e||c.st||!(c.g||[]).includes('geoflags::region')||!c.a?.length)continue;let p=null;
     if(!c.a[0].includes('-')){p=Match.place(uk[c.t]||(c.n||'').split('\n')[0],(c.g||[]).join(' , ').replace(/[_:]+/g,' '));if(!p.a[0]?.includes('-'))continue}
@@ -509,13 +512,16 @@ function repairShared(){const done=[];for(const[id,l]of Object.entries(SHARED)){
 // The whole picture moves to the answer side when it compares countries or shows the clue up close (full).
 // split: another country in the same picture gets a card of its own. Turkey, New Zealand, Poland and Romania already have one.
 const CUTS={aydprep12330xn:{at:[0,0,.436,.81],full:1,split:{id:'a-split-hu-bollard',at:[.442,0,1,.79],a:['HU'],o:['boll'],n:'Hungary - Bollard\nHungarian bollards look like Croatian ones, but the black part with the reflector sits further from the top.'}},
-  a1sysqk71ac25jx:{at:[0,0,.404,.92],full:1},a9di83t9e8tib:{at:[.004,.005,.263,.81],full:1},a1p4zi8hk887yj:{at:[.032,.05,.615,.95],full:1},a1ngt6ketfmjjm:{at:[0,.51,1,1],full:1},a1mw4gsx12f7wi3:{at:[0,.02,1,1]},aljetjc19lxdn4:{at:[0,.055,1,1]}};
+  a1sysqk71ac25jx:{at:[0,0,.404,.92],full:1},a9di83t9e8tib:{at:[.004,.005,.263,.81],full:1},a1p4zi8hk887yj:{at:[.032,.05,.615,.95],full:1},a1ngt6ketfmjjm:{at:[0,.51,1,1],full:1},a1mw4gsx12f7wi3:{at:[0,.02,1,1]},aljetjc19lxdn4:{at:[0,.055,1,1]},
+  // number plates: ask with the blurred one, as in the game. Without the letters a yellow plate also fits Luxembourg, and Colombia needs a hint
+  a19kq8r7hho0tt:{at:[.503,0,.996,1],full:1},a1nt90grgx2061:{at:[.503,0,1,.98],full:1},a1yfinhq1chleaq:{at:[0,.505,.994,1],full:1,also:'LU'},aa00j073blra5:{at:[.503,0,1,1],full:1},aw1gz5bqqteb9:{at:[.503,0,1,.985],full:1},az6pz53f7bm5:{at:[0,.505,1,1],full:1},
+  a14bnh21b9wlv7:{at:[.503,0,1,1],full:1,hint:'South America'},a1ot10ty36esqy:{at:[.503,0,1,1],full:1,hint:'South America'}};
 async function cut(im,[l,t,r,b]){const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=Math.round((r-l)*W);c.height=Math.round((b-t)*H);c.getContext('2d').drawImage(im,l*W,t*H,c.width,c.height,0,0,c.width,c.height);return Store.saveImage(await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('no crop')),'image/png')))}
 async function repairAnswers(){let left=0;for(const[id,k]of Object.entries(CUTS)){const c=D.card.get(id);if(!c||c.x||c.i?.length!=1||c.cut)continue;
     try{const u=await Store.imageURL(c.i[0]);if(!u)throw Error('no picture');const im=new Image;im.src=u;await im.decode();const pic=await cut(im,k.at),sp=k.split,more=sp&&!D.card.has(sp.id)?await cut(im,sp.at):null,now=D.card.get(id);if(!now||now.i?.[0]!=c.i[0])continue;
-      Store.put('card',id,{...now,i:[pic],ni:[...(now.ni||[]),...(k.full?c.i:[])],cut:1});if(more)Store.put('card',sp.id,{id:sp.id,k:now.k,t:'',n:sp.n,a:sp.a,o:sp.o,i:[more],ni:c.i,cut:1});step('cut '+id.slice(0,8));
+      Store.put('card',id,{...now,i:[pic],ni:[...(now.ni||[]),...(k.full?c.i:[])],cut:1,...(k.hint&&!now.t?{t:k.hint}:{}),...(k.also&&now.a?.length==1?{a:[...now.a,k.also]}:{})});if(more)Store.put('card',sp.id,{id:sp.id,k:now.k,t:'',n:sp.n,a:sp.a,o:sp.o,i:[more],ni:c.i,cut:1});step('cut '+id.slice(0,8));
       if(tab=='study'&&ses?.state=='ask'&&ses.cur==id&&!panel.querySelector('input')?.value)renderStudy()}catch(e){left++;step('not cut '+id.slice(0,8)+' '+e.message)}}
-  if(!left)Store.put('meta','fix',{v:3})}
+  if(!left)Store.put('meta','fix',{v:4})}
 const boot2=()=>{if(!mapOK||first||ready)return;ready=true;boxStart();repair();show(location.hash.slice(1)||'study')};
 tab=location.hash.slice(1)||'study';nav();Store.init();
 setTimeout(()=>{if(Store.mode=='wait'){draw(`<h1>Meta map</h1><p>Your saved cards are taking a while to load. This page starts as soon as they arrive.</p>`)}},10000);
