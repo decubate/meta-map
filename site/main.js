@@ -489,13 +489,22 @@ let first=true;Store.on(()=>{if(first&&Store.mode!='wait'){first=false;boot2()}e
 if('serviceWorker'in navigator&&(location.protocol=='https:'||location.search=='?sw'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 let mapOK=false;// cards imported before regions were recognised better: move regional flags from the whole country to their region.
 // Anything placed or edited by hand is left alone.
-function repair(){if((D.meta.get('fix')?.v||0)>=1)return;let n=0;const uk={'gb-eng':'England','gb-sct':'Scotland','gb-wls':'Wales','gb-nir':'Northern Ireland'};
+function repair(){const v=D.meta.get('fix')?.v||0;if(v<1)repairFlags();if(v<2&&D.card.size)repairShared()}
+function repairFlags(){let n=0;const uk={'gb-eng':'England','gb-sct':'Scotland','gb-wls':'Wales','gb-nir':'Northern Ireland'};
   for(const c of[...D.card.values()]){if(c.x||c.e||c.st||!(c.g||[]).includes('geoflags::region')||!c.a?.length)continue;let p=null;
     if(!c.a[0].includes('-')){p=Match.place(uk[c.t]||(c.n||'').split('\n')[0],(c.g||[]).join(' , ').replace(/[_:]+/g,' '));if(!p.a[0]?.includes('-'))continue}
     else if(c.a.length>1&&!c.l){const l=[...c.a].sort((a,b)=>b.length-a.length)[0];if(c.a.every(a=>l.startsWith(a)))p={a:[l]}}
     else if(c.t=='Q5971'&&c.a[0]!='RU-altai-republic')p={a:['RU-altai-republic']};
     if(p){n++;Store.put('card',c.id,{...c,a:p.a,q:0,...(p.l?{l:p.l}:{})})}}
   Store.put('meta','fix',{v:1});if(n)setTimeout(()=>toast(`Moved ${plural(n,'regional flag')} to the right region`),600)}
+// Cards whose clue is the same in more than one country, by their own note or plainly so (rua, rue), but that came with one answer.
+// Similar clues that the picture does tell apart are not here. A card whose answer was changed by hand is left alone.
+const SHARED={a167z3wu1048myq:'SK CZ',a7roe8f12hti6t:'CZ SK',ai9hv6o1wjf79k:'CZ SK',a5ouwd8u9vh64:'ES FR',a8fb7ew1y9lpqo:'FR ES',ahbfm6m1epgxxe:'FR ES',a1xw8nsv15m8u85:'FR BE CH LU',a1jo8asi1eyvfou:'FR BE CH LU',
+  a17yxr7v1tbk8i1:'PT BR',av7w3i31qz6dx5:'PT BR',a10i3ll813ep4f0:'TH LA',a1ezwz9viawaup:'TH LA',a6lk9drx6j479:'RU KZ',am75p8ypngg66:'RU KZ',afak77l1gmjvnf:'ZA NA',a3bx8jm1q954zy:'KE NA',a11o7qbscj7ec0:'ES AD BE GI',a17bexn7umjcq9:'ES AD'};
+function repairShared(){const done=[];for(const[id,l]of Object.entries(SHARED)){const c=D.card.get(id),a=l.split(' ');if(!c||c.a?.length!=1||c.a[0]!=a[0])continue;const{ok,...rest}=c;Store.put('card',id,{...rest,a});done.push(id.slice(0,8));
+    // what was counted as a mix-up was right all along
+    const p=D.prog.get(id);if(p?.m&&a.some(x=>p.m[x])){const m={...p.m};for(const x of a)delete m[x];Store.put('prog',id,{...p,m})}}
+  Store.put('meta','fix',{v:2});step('shared answers '+done.length)}
 const boot2=()=>{if(!mapOK||first||ready)return;ready=true;boxStart();repair();show(location.hash.slice(1)||'study')};
 tab=location.hash.slice(1)||'study';nav();Store.init();
 setTimeout(()=>{if(Store.mode=='wait'){draw(`<h1>Meta map</h1><p>Your saved cards are taking a while to load. This page starts as soon as they arrive.</p>`)}},10000);
