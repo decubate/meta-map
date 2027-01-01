@@ -337,7 +337,7 @@ async function saveEdit(){const e=edit,c=e.c;
   Store.put('card',id,o);if(edit===e)nextEdit(true)}
 function nextEdit(saved){const e=edit;if(e.queue&&e.qi+1<e.queue.length)return openEdit(e.queue[e.qi+1],{queue:e.queue,qi:e.qi+1});edit=null;map.clear();map.show([]);if(saved)toast(e.queue?'All placed':'Saved');
   if(e.from=='study'&&ses){go('study')}else{map.fit('world');renderCards()}}
-function removeCard(id){const c=getCard(id);if(!c)return;for(const i of[...(c.i||[]),...(c.ni||[])])Store.dropImage(i);if(starter.has(id))Store.put('card',id,{id,x:1,st:1});else Store.put('card',id,null);if(D.prog.has(id))Store.put('prog',id,null)}
+function removeCard(id){const c=getCard(id);if(!c)return;const used=new Set([...D.card.values()].filter(x=>x.id!=id).flatMap(x=>[...(x.i||[]),...(x.ni||[])]));for(const i of[...(c.i||[]),...(c.ni||[])])if(!used.has(i))Store.dropImage(i);if(starter.has(id))Store.put('card',id,{id,x:1,st:1});else Store.put('card',id,null);if(D.prog.has(id))Store.put('prog',id,null)}
 
 // ---------- import
 function renderImport(){if(tab!='cards')return;const m=imp;
@@ -489,7 +489,7 @@ let first=true;Store.on(()=>{if(first&&Store.mode!='wait'){first=false;boot2()}e
 if('serviceWorker'in navigator&&(location.protocol=='https:'||location.search=='?sw'))navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)r.update().catch(()=>{})})).catch(()=>{});
 let mapOK=false;// cards imported before regions were recognised better: move regional flags from the whole country to their region.
 // Anything placed or edited by hand is left alone.
-function repair(){const v=D.meta.get('fix')?.v||0;if(v<1)repairFlags();if(v<2&&D.card.size)repairShared()}
+function repair(){const v=D.meta.get('fix')?.v||0;if(v<1)repairFlags();if(v<2&&D.card.size)repairShared();if(v<3&&D.card.size)repairAnswers()}
 function repairFlags(){let n=0;const uk={'gb-eng':'England','gb-sct':'Scotland','gb-wls':'Wales','gb-nir':'Northern Ireland'};
   for(const c of[...D.card.values()]){if(c.x||c.e||c.st||!(c.g||[]).includes('geoflags::region')||!c.a?.length)continue;let p=null;
     if(!c.a[0].includes('-')){p=Match.place(uk[c.t]||(c.n||'').split('\n')[0],(c.g||[]).join(' , ').replace(/[_:]+/g,' '));if(!p.a[0]?.includes('-'))continue}
@@ -505,6 +505,17 @@ function repairShared(){const done=[];for(const[id,l]of Object.entries(SHARED)){
     // what was counted as a mix-up was right all along
     const p=D.prog.get(id);if(p?.m&&a.some(x=>p.m[x])){const m={...p.m};for(const x of a)delete m[x];Store.put('prog',id,{...p,m})}}
   Store.put('meta','fix',{v:2});step('shared answers '+done.length)}
+// Pictures with the answer written in them: the part of the picture to ask with (left, top, right, bottom; 0 to 1).
+// The whole picture moves to the answer side when it compares countries or shows the clue up close (full).
+// split: another country in the same picture gets a card of its own. Turkey, New Zealand, Poland and Romania already have one.
+const CUTS={aydprep12330xn:{at:[0,0,.436,.81],full:1,split:{id:'a-split-hu-bollard',at:[.442,0,1,.79],a:['HU'],o:['boll'],n:'Hungary - Bollard\nHungarian bollards look like Croatian ones, but the black part with the reflector sits further from the top.'}},
+  a1sysqk71ac25jx:{at:[0,0,.404,.92],full:1},a9di83t9e8tib:{at:[.004,.005,.263,.81],full:1},a1p4zi8hk887yj:{at:[.032,.05,.615,.95],full:1},a1ngt6ketfmjjm:{at:[0,.51,1,1],full:1},a1mw4gsx12f7wi3:{at:[0,.02,1,1]},aljetjc19lxdn4:{at:[0,.055,1,1]}};
+async function cut(im,[l,t,r,b]){const W=im.naturalWidth,H=im.naturalHeight,c=document.createElement('canvas');c.width=Math.round((r-l)*W);c.height=Math.round((b-t)*H);c.getContext('2d').drawImage(im,l*W,t*H,c.width,c.height,0,0,c.width,c.height);return Store.saveImage(await new Promise((ok,no)=>c.toBlob(x=>x?ok(x):no(Error('no crop')),'image/png')))}
+async function repairAnswers(){let left=0;for(const[id,k]of Object.entries(CUTS)){const c=D.card.get(id);if(!c||c.x||c.i?.length!=1||c.cut)continue;
+    try{const u=await Store.imageURL(c.i[0]);if(!u)throw Error('no picture');const im=new Image;im.src=u;await im.decode();const pic=await cut(im,k.at),sp=k.split,more=sp&&!D.card.has(sp.id)?await cut(im,sp.at):null,now=D.card.get(id);if(!now||now.i?.[0]!=c.i[0])continue;
+      Store.put('card',id,{...now,i:[pic],ni:[...(now.ni||[]),...(k.full?c.i:[])],cut:1});if(more)Store.put('card',sp.id,{id:sp.id,k:now.k,t:'',n:sp.n,a:sp.a,o:sp.o,i:[more],ni:c.i,cut:1});step('cut '+id.slice(0,8));
+      if(tab=='study'&&ses?.state=='ask'&&ses.cur==id&&!panel.querySelector('input')?.value)renderStudy()}catch(e){left++;step('not cut '+id.slice(0,8)+' '+e.message)}}
+  if(!left)Store.put('meta','fix',{v:3})}
 const boot2=()=>{if(!mapOK||first||ready)return;ready=true;boxStart();repair();show(location.hash.slice(1)||'study')};
 tab=location.hash.slice(1)||'study';nav();Store.init();
 setTimeout(()=>{if(Store.mode=='wait'){draw(`<h1>Meta map</h1><p>Your saved cards are taking a while to load. This page starts as soon as they arrive.</p>`)}},10000);
