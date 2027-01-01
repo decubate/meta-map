@@ -24,25 +24,12 @@ const STARTER=[
 ['l-eu','Roads','GB IE MT CY',null,'Where in Europe do they drive on the left?','Four island countries: the United Kingdom, Ireland, Malta and Cyprus. The Isle of Man, Jersey and Guernsey do too.','GB IE MT CY IM JE GG'],
 
 ['l-sea','Roads','TH MY SG ID',null,'Where in Southeast Asia do they drive on the left?','Thailand, Malaysia, Singapore and Indonesia.'],
-['b-is','Roads','IS',null,'Bright yellow roadside posts, in a treeless landscape','Iceland. The posts stand out against snow, lava and moss.'],
-['b-fr','Roads','FR',null,'White round roadside posts with a red band near the top','France.'],
-['b-pl','Roads','PL',null,'White roadside posts with a slanted red stripe','Poland.'],
 ['y-speed','Roads','SE FI IS',null,'Speed limit signs with a yellow face inside the red ring','Sweden, Finland and Iceland. Most of Europe uses a white face.'],
-['h-pole','Roads','RO HU',null,'Concrete power poles with a row of holes through them, in Europe','Most common in Romania and Hungary.'],
 // google car
 ['c-ke','Street View car','KE',null,'A black snorkel sticks up at the front corner of the Street View car','Kenya.'],
-['c-gh','Street View car','GH',null,'Black tape is wrapped around one corner of the car\'s roof rack','Ghana.'],
-['c-mn','Street View car','MN',null,'Camping gear is strapped to the roof of the car, on empty steppe','Mongolia.'],
-['c-ng','Street View car','NG TN',null,'A follow car or police escort often drives behind the Street View car','Nigeria and Tunisia are the classic examples.'],
 ['c-low','Street View car','JP CH LI',null,'The camera sits noticeably lower than normal','Japan, Switzerland and Liechtenstein.'],
-['c-rift','Street View car','AL ME SN',null,'A visible tear, or rift, runs through the sky','Albania, Montenegro and Senegal have the best-known rifts.'],
 // landscape
 ['v-ph','Street scenes','PH',null,'Long, brightly decorated jeepneys carry passengers','The Philippines.'],
 ['v-bd','Street scenes','BD',null,'Green three-wheeled "CNG" taxis with cage doors, on crowded roads','Bangladesh.'],
-['v-ls','Street scenes','LS',null,'High grassy mountains, round thatched huts and riders wrapped in blankets','Lesotho.'],
-['v-kh','Street scenes','KH',null,'Blue signs of a ruling "People\'s Party" stand along country roads','Cambodia.'],
-['v-gl','Street scenes','GL',null,'Colourful wooden houses on bare rock, with icebergs in the bay','Greenland.'],
-// regions
-['a-br','Region metas','BR-parana BR-santa-catarina BR-rio-grande-do-sul',null,'Tall pines shaped like an open umbrella, in cool green hills of Brazil','Araucaria trees, typical of the three southern states.'],
 ];
 const STARTER_CARDS=[...LANG_CARDS,...STARTER.map(([id,k,a,v,t,n,ok])=>({id:'st-'+id,k,a:a.split(' '),ok:ok?ok.split(' '):undefined,v,t,n,st:1}))];
