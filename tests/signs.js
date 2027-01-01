@@ -1,6 +1,8 @@
 // Every sign must be possible to place from its letters or spelling, not only by knowing the word: node tests/signs.js
 const fs=require('fs'),path=require('path'),read=f=>fs.readFileSync(path.join(__dirname,'../site',f),'utf8');
-const{LANGS,POOLS,LANG_CARDS}=new Function(read('langs.js')+read('signs.js')+';return{LANGS,POOLS,LANG_CARDS}')();let bad=0,n=0;const B=(...m)=>{bad++;console.log('FAIL',...m)};
+const{LANGS,POOLS,LANG_CARDS,MEMO,LPAGE}=new Function(read('langs.js')+read('signs.js')+';return{LANGS,POOLS,LANG_CARDS,MEMO,LPAGE}')();let bad=0,n=0;const B=(...m)=>{bad++;console.log('FAIL',...m)};
+// the language page has every language once, each with something to remember it by
+{const l=LPAGE.flatMap(g=>g[1]);for(const k in LANGS){if(!MEMO[k])B(k,'has no mnemonic');if(l.filter(x=>x==k).length!=1)B(k,'is not on the language page once')}for(const k of[...l,...Object.keys(MEMO)])if(!LANGS[k])B(k,'is not a language')}
 // words that are a pattern of their own, because they come back on sign after sign
 const COMMON=new Set('iela gatvė katu tie Rue Carrer Rúa Praza kalea Triq Gymru Cymru Araf mobil'.split(' '));
 // Indonesian and Malay differ only by words, so the other country counts as right
